@@ -349,10 +349,11 @@
       .film-wide { display: none; }
       .film-tall { display: inline; }
     }
+    /* the dot trail keeps running under the system's "reduce motion" (Gabi 12.12.2026: it must work on his phone);
+       only "Stop animations" in the accessibility menu stops it, see html.a11y-stop-motion */
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .js .row > :not(.node), .js .node.lit:not(.sm), .tray a.pulse i { transition: none; animation: none; }
-      .spark { display: none; }
+      .tray a.pulse i { animation: none; }
     }
 
     /* ---------- v4: a short landing page, two doors ---------- */
@@ -426,9 +427,6 @@
       .station h2 { font-size: clamp(28px, 8vw, 40px); }
       .last h2 { font-size: clamp(40px, 12vw, 60px); }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .js .door-wrap > .door { transition: none; }
-    }
     /* ---------- accessibility: skip link + statement ---------- */
     .skip { position: fixed; inset-block-start: 10px; inset-inline-start: 10px; z-index: 200; transform: translateY(-260%); background: var(--white); color: var(--black); font-weight: 800; padding: 10px 18px; border-radius: 999px; transition: transform 0.2s; }
     .skip:focus { transform: none; }
@@ -491,7 +489,7 @@
     html.a11y-stop-motion .spark { display: none; }
     html.a11y-stop-motion .btn:hover, html.a11y-stop-motion button:hover > .go { transform: none; }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition-duration: 0.001ms !important; transition-delay: 0s !important; animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+      *:not(#top *), *:not(#top *)::before, *:not(#top *)::after { transition-duration: 0.001ms !important; transition-delay: 0s !important; animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
       .btn:hover, button:hover > .go { transform: none; }
     }
   </style>
@@ -737,7 +735,7 @@
       <li data-en="A permanent accessibility menu (the round button at the bottom of the screen): text size, high contrast, underlined links and stopping animations. Your settings are kept for the next visit.">תפריט נגישות קבוע (הכפתור העגול בתחתית המסך): גודל טקסט, ניגודיות גבוהה, הדגשת קישורים ועצירת אנימציות. ההגדרות נשמרות גם לביקור הבא.</li>
       <li data-en="A “Skip to main content” link at the top of the page. You can reach every link and control with the keyboard, and focus is visible.">קישור "דלגו לתוכן הראשי" בתחילת הדף. אפשר להגיע לכל קישור ולחצן במקלדת, והמיקוד נראה לעין.</li>
       <li data-en="All the content is regular text, every picture has an alternative description, and every control has a name a screen reader reads out.">כל התוכן בדף הוא טקסט רגיל, לכל תמונה יש תיאור חלופי, ולכל לחצן יש שם שקורא מסך מקריא.</li>
-      <li data-en="The animated line and the gradual entrances are turned off when “reduce motion” is turned on in your system, or when you choose “Stop animations” in the accessibility menu. The content is then shown at once.">הקו המונפש והכניסות ההדרגתיות מבוטלים כאשר מופעלת במערכת ההעדפה "הפחתת תנועה", או בלחיצה על "עצירת אנימציות" בתפריט הנגישות. התוכן מוצג אז מיד.</li>
+      <li data-en="The line that connects the dots is drawn as you scroll, and each part of the page appears when the line reaches it. This also happens when “reduce motion” is turned on in your system. “Stop animations” in the accessibility menu turns them off, and the content is then shown at once.">הקו שמחבר את הנקודות נבנה תוך כדי גלילה, וכל חלק בדף מופיע כשהקו מגיע אליו. כך גם כשמופעלת במערכת ההעדפה "הפחתת תנועה". "עצירת אנימציות" בתפריט הנגישות מבטלת אותם, והתוכן מוצג אז מיד.</li>
       <li data-en="Text colours were checked against the background by the level AA contrast ratio.">צבעי הטקסט נבדקו מול הרקע לפי יחס הניגודיות של רמה AA.</li>
       <li data-en="The page is available in Hebrew and in English, each with its own reading direction.">הדף זמין בעברית ובאנגלית, עם כיוון קריאה מתאים לכל שפה.</li>
       <li data-en="You can write on WhatsApp or by email. There is no form you must fill in.">אפשר לפנות בוואטסאפ או במייל. אין בדף טופס שחובה למלא.</li>
@@ -795,7 +793,8 @@
         var NS = "http://www.w3.org/2000/svg";
         var svg = document.getElementById("thread"), defs = svg.querySelector("defs");
         var mqReduce = matchMedia("(prefers-reduced-motion: reduce)"), rootEl = document.documentElement;
-        function wantsStill() { return mqReduce.matches || rootEl.classList.contains("a11y-stop-motion"); }
+        /* only the accessibility menu's switch stops the trail; the system's "reduce motion" does not (Gabi 12.12.2026) */
+        function wantsStill() { return rootEl.classList.contains("a11y-stop-motion"); }
         var reduce = wantsStill();
         var Z = 1;   /* the text-size setting zooms the page: positions are measured on screen and divided back */
         var wide = matchMedia("(min-width: 861px)");
@@ -932,7 +931,7 @@
             var to = document.getElementById(a.getAttribute("href").slice(1));
             if (!to) return;
             e.preventDefault();
-            to.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+            to.scrollIntoView({ behavior: reduce || mqReduce.matches ? "auto" : "smooth", block: "start" });
             if (a.hasAttribute("data-skip")) { to.setAttribute("tabindex", "-1"); to.focus({ preventScroll: true }); }
           });
         });
